@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Instance, Instances } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
@@ -84,10 +84,15 @@ export function CropField({ rect, seed, cropType = 'wheat' }: CropFieldProps) {
 }
 
 /**
- * Subtle wind sway applied around each field's centre. Amplitude grows
- * with the rainfall slider (storms carry stronger gusts), so the crop
- * motion reads as a consequence of the weather controls rather than a
- * looping decoration. This is a tiny tilt — plants never leave the soil.
+ * Subtle wind sway applied to each field. Amplitude grows with the rainfall
+ * slider (storms carry stronger gusts), so the crop motion reads as a
+ * consequence of the weather controls rather than a looping decoration.
+ *
+ * The sway is a horizontal shear anchored at ground level (x/z offset grows
+ * with height) instead of a rotation. Rotating a field about any pivot
+ * necessarily lifts the far side up and pushes the near side down, which
+ * made the crops hover above the soil bed. A shear keeps every plant's base
+ * exactly where it was planted and only leans the tops.
  */
 function WindSway({
   x,
@@ -102,6 +107,16 @@ function WindSway({
 }) {
   const inner = useRef<Group>(null)
 
+  // Drive the matrix directly, so disable three's auto-update and seed the
+  // matrix with the field offset before the first paint.
+  useLayoutEffect(() => {
+    const group = inner.current
+    if (!group) return
+    group.matrixAutoUpdate = false
+    group.matrix.makeTranslation(-x, 0, -z)
+    group.matrixWorldNeedsUpdate = true
+  }, [x, z])
+
   useFrame(({ clock }) => {
     const group = inner.current
     if (!group) return
@@ -109,15 +124,21 @@ function WindSway({
     const storm = s.rainIntensity
     const phase = seed * 0.41
     const amp = 0.003 + storm * 0.017 + (s.phase === 'runoff' ? 0.008 : 0)
-    group.rotation.z = Math.sin(clock.elapsedTime * 1.3 + phase) * amp + amp * 0.35
-    group.rotation.x = Math.cos(clock.elapsedTime * 1.05 + phase * 1.7) * amp * 0.55
+    const leanX = Math.sin(clock.elapsedTime * 1.3 + phase) * amp + amp * 0.35
+    const leanZ = Math.cos(clock.elapsedTime * 1.05 + phase * 1.7) * amp * 0.55
+    // Column-major rows: x' = x + leanX·y, z' = z + leanZ·y, y is untouched.
+    group.matrix.set(
+      1, leanX, 0, -x,
+      0, 1, 0, 0,
+      0, leanZ, 1, -z,
+      0, 0, 0, 1,
+    )
+    group.matrixWorldNeedsUpdate = true
   })
 
   return (
     <group position={[x, 0, z]}>
-      <group ref={inner} position={[-x, 0, -z]}>
-        {children}
-      </group>
+      <group ref={inner}>{children}</group>
     </group>
   )
 }

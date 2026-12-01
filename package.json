@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.3",
@@ -26,6 +27,7 @@
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.169.0",
     "@vitejs/plugin-react": "^4.3.2",
+    "playwright": "^1.65.1",
     "tailwindcss": "^4.0.0",
     "typescript": "~5.6.3",
     "vite": "^5.4.9"
