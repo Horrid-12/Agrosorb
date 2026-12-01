@@ -25,6 +25,18 @@ npx tsx scripts/check-scenarios.ts  # challenge objectives still pass
 npx tsx scripts/check-store.ts      # scenario switching, treatment sequence, bypass
 ```
 
+## Screenshots
+
+Captures from the current build; regenerate with `npm run screenshots`.
+
+| Main menu | How It Works | Simulation (rain) | Filter configurator |
+| :---: | :---: | :---: | :---: |
+| <a href="screenshots/01-landing.png"><img src="screenshots/01-landing.png" width="240" alt="Main menu"></a> | <a href="screenshots/02-how-it-works.png"><img src="screenshots/02-how-it-works.png" width="240" alt="How It Works"></a> | <a href="screenshots/03-simulation-rain.png"><img src="screenshots/03-simulation-rain.png" width="240" alt="Simulation during rainfall"></a> | <a href="screenshots/04-filter-configurator.png"><img src="screenshots/04-filter-configurator.png" width="240" alt="Filter configurator"></a> |
+
+| Results dashboard | Station inspection | Extreme Rainfall | Learning Center |
+| :---: | :---: | :---: | :---: |
+| <a href="screenshots/05-results-dashboard.png"><img src="screenshots/05-results-dashboard.png" width="240" alt="Results dashboard"></a> | <a href="screenshots/06-station-inspection.png"><img src="screenshots/06-station-inspection.png" width="240" alt="Station inspection"></a> | <a href="screenshots/07-extreme-rainfall.png"><img src="screenshots/07-extreme-rainfall.png" width="240" alt="Extreme Rainfall scenario"></a> | <a href="screenshots/08-learning-center.png"><img src="screenshots/08-learning-center.png" width="240" alt="Learning Center"></a> |
+
 ## Stack
 
 React 18 · TypeScript · Vite · Three.js (React Three Fiber + drei) · Tailwind CSS v4 ·
@@ -40,13 +52,16 @@ src/
     dashboard/     # results dashboard (Recharts)
     environment/   # procedural 3D terrain, crops, water, rain, station, scenery
     learn/         # learning center
+    experiments/   # saved-config comparison (implemented, not currently routed)
+    SceneFallback  # live 2D CSS diorama for small screens / no WebGL
   scenes/          # AgriculturalScene (lazy-loaded 3D experience)
   simulation/
     engine/        # pure, documented filtration model
+    calculations/  # cost and metric helpers
     models/        # centralized, tunable constants
-  stores/          # Zustand store (LocalStorage-persisted settings & history)
+  stores/          # Zustand store (partialized persistence of settings & history)
   hooks/           # media queries, keyboard controls
-  data/            # material definitions, educational content
+  data/            # material, scenario and educational definitions
   pages/           # LandingPage, SimulationPage
   types/           # shared domain types
 ```
@@ -56,17 +71,20 @@ no React, no Three.js. UI and rendering read state through the Zustand store onl
 
 ## Simulation model (summary)
 
-- **Turbidity** — Beer–Lambert style exponential decay per bed: `T_out = T_in·e^(−k·d)`
-- **Model contaminant** — pseudo-first-order adsorption: `C_out = C_in·e^(−K·d·t)`,
-  where contact time `t = total depth / flow rate`
-- **Nutrients** — simplified media-contact attenuation for phosphate and a deliberately
+- **Turbidity** — Beer–Lambert style exponential decay per bed, with an effective
+  `k = k_material × (0.4 + 0.6 × condition) × max(0.55, clogFactor)`
+- **Model contaminant** — pseudo-first-order adsorption:
+  `C_out = C_in·e^(−k_ads·fouling·condition·d·t)`, followed by a 2 % refractory floor
+- **Nutrients** — simplified exponential attenuation for phosphate and a deliberately
   weak attenuation for nitrate (real nitrate control needs biological or ion-exchange
   processes); removals are reported separately
-- **pH** — each bed nudges pH toward neutral, proportional to depth
+- **pH** — influent input nudged toward neutral by each bed, proportional to depth
+- **Contact time** — relative factor `t = 1.6 × active depth / max(flowRate, 0.1)`
 - **Loading & saturation** — illustrative per-centimetre solids / adsorption capacity
 - **Hydraulic overload** — flow above the 4 L/min design rate shortens contact time and
-  bypasses a modelled fraction of influent around the media
-- All coefficients live in `src/simulation/models/constants.ts`
+  bypasses up to 45 % of influent around the media
+- Most coefficients live in `src/simulation/models/constants.ts`; condition/clog factors
+  are in `filtrationEngine.ts` and cost coefficients in `calculations/metrics.ts`
 
 ## Environmental scenarios
 
@@ -75,11 +93,11 @@ direction and the teaching focus:
 
 | Scenario | Focus |
 | --- | --- |
-| Soil erosion | Suspended sediment, turbidity, filter loading |
-| Pesticide runoff | Dissolved model contaminant (visual tracers only) and adsorption |
-| Fertilizer pollution | Nitrate / phosphate and receiving-water algal bloom |
-| Mixed contamination | Sediment + chemicals + nutrients together |
-| Extreme rainfall | Hydraulic overload, flooding and bypass |
+| Soil Erosion | Suspended sediment, turbidity, filter loading |
+| Pesticide Runoff | Dissolved model contaminant (visual tracers only) and adsorption |
+| Fertilizer Pollution | Nitrate / phosphate and receiving-water algal bloom |
+| Mixed Contamination | Sediment + chemicals + nutrients together |
+| Extreme Rainfall | Hydraulic overload, flooding and bypass |
 
 Rainfall and erosion genuinely re-derive the influent while chemistry is in automatic
 mode; manually editing a chemistry value switches to manual override. Selecting an
@@ -105,7 +123,9 @@ molecules.
 
 ## Accessibility & fallbacks
 
-- WebGL failure or small screens switch to a **2D schematic fallback** (CSS diorama,
-  live from the store) — no static screenshots anywhere.
+- On the simulation page, WebGL failure or a ≤820px viewport switches to a **2D
+  schematic fallback** (CSS diorama, live from the store); the landing page keeps its
+  3D backdrop behind an error boundary. The fallback uses no static image; the images
+  linked above are documentation captures.
 - All controls are keyboard-reachable with visible focus states; 3D interactions are
   duplicated in the HUD.
