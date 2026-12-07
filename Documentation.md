@@ -134,13 +134,14 @@ The model demonstrates the physical arrangement and operation of the treatment s
 
 The website provides an interactive representation of the agricultural environment and treatment process.
 
-The simulation UI exposes five panels:
+The simulation UI exposes six panels:
 
 1. Scenario — pollution scenario and chemistry.
 2. Filter — media stack configuration.
 3. Inspect — live filtration-station cross-section.
 4. Results — water-quality dashboard.
-5. Learn — field journal.
+5. Lab — Experiment Lab: challenges, saved runs and cross-configuration comparison.
+6. Learn — Learning Center with expandable science topics.
 
 The filtration engine and water-quality metrics are internal subsystems, not separate UI modules. The simulator uses mathematical assumptions to model treatment behaviour. It is not directly connected to physical sensors in the current project configuration.
 
@@ -201,9 +202,13 @@ Let:
 
 The per-bed concentration model is:
 
-Cᵢ = Cᵢ₋₁ × exp(−k_ads × fouling × condition × dᵢ × t)
+Cᵢ = Cᵢ₋₁ × exp(−k_ads × m × condition × dᵢ × t)
 
-The fouling multiplier depends on turbidity reaching the bed relative to the inlet, so layer order matters. After all beds, a hydraulic-bypass fraction of raw influent is mixed back in and a 2 % refractory residual is enforced.
+The fouling multiplier m depends on turbidity reaching the bed relative to the inlet, so layer order matters:
+
+m = 1 − 0.4 × min(1, T_entering / T_inlet)
+
+Bed condition also scales adsorption, so exhausted media capture less even when the inflow is unchanged. After all beds, a hydraulic-bypass fraction of raw influent is mixed back in and a 2 % refractory residual is enforced.
 
 The removal efficiency is:
 
@@ -215,7 +220,11 @@ It depends on bed depth, order, condition, flow, fouling and bypass. The contami
 
 Turbidity represents the cloudiness of water caused by suspended particles.
 
-Turbidity itself decays through each bed as Tᵢ = Tᵢ₋₁ × exp(−k_turb,eff × dᵢ), where `k_turb,eff` falls for exhausted or clogged media. After the beds, hydraulic bypass mixes untreated turbidity back in.
+Turbidity itself decays through each bed as Tᵢ = Tᵢ₋₁ × exp(−k_turb,eff × dᵢ), where the effective coefficient falls for exhausted or clogged media:
+
+k_turb,eff = k_turb × (0.4 + 0.6 × condition) × max(0.55, 1 − 0.2 × upstream loading)
+
+After the beds, hydraulic bypass mixes untreated turbidity back in.
 
 Turbidity reduction can be calculated separately:
 
@@ -234,7 +243,11 @@ Flow rate represents the volume of water passing through the filtration system p
 
 Q = V / t
 
-The app does not calculate Q from volume and time; the user selects 1, 2, 4 or 6 L/min. Higher flow rates shorten contact time. Above the 4 L/min design rate, up to 45 % of influent bypasses the media, so removal can drop sharply.
+The app does not calculate Q from volume and time; the user sets flow anywhere from 1 to 8 L/min in 0.5 L/min steps (quick presets: 1, 2, 4 and 6 L/min, and scenarios start at 3, 4 or 6 L/min). Higher flow rates shorten contact time. Above the 4 L/min design rate, the model bypasses a growing share of the influent around the media, so removal can drop sharply:
+
+bypass = min(0.45, 0.11 × (Q − 4))
+
+Within the 8 L/min UI maximum the bypass reaches 44 %.
 
 ## 9.4 Contact Time
 
@@ -271,7 +284,7 @@ Desktop WebGL uses an orbitable perspective camera; small screens and WebGL fail
 
 ## 10.2 Weather and Runoff Controls
 
-Users can adjust rainfall intensity and water flow conditions.
+Users can adjust rainfall intensity, soil-erosion intensity, time of day, flow rate, media condition and the influent chemistry (turbidity, model contaminant, nitrate, phosphate, pH).
 
 The simulator visualizes:
 
@@ -316,10 +329,12 @@ The dashboard displays:
 - Removal percentages for turbidity, model contaminant, nitrate and phosphate.
 - Overall efficiency (mean of turbidity and model-contaminant removal).
 - Filter configuration, contact time, flow rate, filter loading, hydraulic load and overflow warning.
-- Per-layer breakthrough values and estimated material cost in teaching credits.
-- Saved runs, capped at 12, with a notice that all values are simulated.
+- Per-layer remaining turbidity/contaminant, solids-loading and adsorption-saturation meters.
+- Run history, capped at 12, with a notice that all values are simulated.
 
-Charts compare parameters before and after treatment within one run. Cross-configuration comparison exists in the experiments panel but is not currently routed in the UI.
+Material cost in teaching credits is computed and stored with saved experiments and shown in the Experiment Lab. Charts compare parameters before and after treatment within one run; the Lab's Compare tab compares up to six saved runs.
+
+Named saved experiments (capped at 30) are persisted with their configuration, cost and challenge evaluation.
 
 # 11. Software and Technologies
 
@@ -335,6 +350,7 @@ Charts compare parameters before and after treatment within one run. Cross-confi
 | Framer Motion | Interface animation |
 | Zustand | Global simulation state |
 | Recharts | Data visualization |
+| Lucide React | Icon set used across the HUD and menus |
 | Zustand `persist` | Partialized settings, scenario/mode, 12-run history and 30 saved experiments in browser storage |
 
 The application is designed to operate in a browser without requiring physical sensor integration.
@@ -343,7 +359,7 @@ The application is designed to operate in a browser without requiring physical s
 
 The physical model can be used to investigate the filtration process through controlled experiments.
 
-Three physical configurations are proposed. The digital app instead offers five pollution scenarios, three challenge scenarios and Free Mode.
+Three physical configurations are proposed. The digital app exposes five pollution scenarios plus Free Mode, and an Experiment Lab with three challenge scenarios and saved-run comparison.
 
 **Experiment A: Control (physical only)**
 
@@ -436,3 +452,56 @@ The interactive simulator makes the scientific processes easier to explore, whil
 AgroSorb ultimately aims to promote scientific understanding, environmental awareness and responsible water management.
 
 **AGROSORB: Cleaner Water, Healthier Soil, Sustainable Farming.**
+
+---
+
+# Appendix A. Model Reference
+
+All values are defined in `src/simulation/models/constants.ts` unless noted, and are illustrative teaching parameters — not calibrated laboratory constants.
+
+## A.1 Media coefficients (per cm of bed depth)
+
+| Material | Turbidity k | Adsorption k | Nitrate k | Phosphate k | pH factor |
+|---|---|---|---|---|---|
+| Gravel | 0.055 | 0.015 | 0.002 | 0.015 | 0.02 |
+| Sand | 0.14 | 0.05 | 0.004 | 0.035 | 0.05 |
+| Activated carbon | 0.035 | 0.24 | 0.01 | 0.05 | 0.08 |
+
+Nutrient attenuation uses the same contact-time factor with a condition multiplier: `C_out = C_in × exp(−k × (0.25 + 0.75 × condition) × d × t)`.
+
+## A.2 Column and flow limits
+
+| Setting | Value |
+|---|---|
+| Maximum layers | 6 |
+| Bed thickness | 0.5–8 cm (default 3 cm) |
+| Total active depth | ≤ 24 cm |
+| Flow rate | 1–8 L/min in 0.5 steps (quick presets 1, 2, 4, 6) |
+| Default / design flow | 2 / 4 L/min |
+| Contact-time scale | 1.6 |
+| Media condition range | 0.05–1 (warn below 0.45) |
+
+## A.3 Capacity, fouling and bypass
+
+| Parameter | Value |
+|---|---|
+| Aqueous fouling coefficient | 0.4 |
+| Refractory contaminant residual | 2 % of inlet |
+| Bypass per L/min above design | 11 % |
+| Maximum bypass fraction | 45 % (44 % at the 8 L/min UI maximum) |
+| Solids capacity (gravel / sand / carbon) | 55 / 42 / 50 (NTU·L/min per cm) |
+| Adsorption capacity (gravel / sand / carbon) | 8 / 18 / 120 (mg/L·L/min per cm) |
+| Material cost (gravel / sand / carbon) | 2 / 3 / 8 credits per cm (`calculations/metrics.ts`) |
+
+## A.4 Environment and animation
+
+| Setting | Value |
+|---|---|
+| Default rainfall intensity | 0.5 |
+| Runoff visibility threshold | 0.65 |
+| Fallback influent | 85 NTU · 12 mg/L · nitrate 6 · phosphate 2.4 · pH 6.4 |
+| Treatment stages | filling 2.4 s → filtering 3.6 s → draining 2.8 s (visualization only) |
+
+## A.5 Verifying the model
+
+`npm run check` runs the browser-free checks in `scripts/`: engine invariants (determinism, layer order, flow and bypass), challenge objectives against actual outputs, and store transitions.

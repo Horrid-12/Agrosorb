@@ -69,8 +69,16 @@ export function LandingPage({ onStart }: { onStart: () => void }) {
         </div>
       </div>
 
-      <footer className="absolute bottom-4 right-6 z-10 font-mono text-[10px] text-ag-text-dim">
-        Simulated values only — not laboratory measurements
+      <footer className="absolute bottom-4 right-6 z-10 flex items-center gap-3 font-mono text-[10px] text-ag-text-dim">
+        <span>Simulated values only — not laboratory measurements</span>
+        <a
+          href="https://github.com/Horrid-12/Agrosorb/blob/main/Documentation.md"
+          target="_blank"
+          rel="noreferrer"
+          className="underline decoration-dotted underline-offset-2 transition hover:text-ag-fresh"
+        >
+          Documentation
+        </a>
       </footer>
 
       {/* Modals */}

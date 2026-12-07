@@ -8,6 +8,7 @@ import { useSimulationStore } from '@/stores/simulationStore'
  *   C      — open/close the filter configurator
  *   I      — open/close the filter-station inspection
  *   R      — open/close the results dashboard
+ *   E      — open/close the Experiment Lab
  *   Esc    — close any open panel
  * Buttons remain fully reachable via Tab, so these are pure accelerators.
  */
@@ -46,6 +47,10 @@ export function useKeyboardControls() {
         case 'r':
         case 'R':
           store.setPanel(store.panel === 'results' ? null : 'results')
+          break
+        case 'e':
+        case 'E':
+          store.setPanel(store.panel === 'experiments' ? null : 'experiments')
           break
         case 'Escape':
           if (store.panel) store.setPanel(null)

@@ -93,6 +93,7 @@ export type HudPanel =
   | 'config'
   | 'inspection'
   | 'results'
+  | 'experiments'
   | 'learn'
   | null
 

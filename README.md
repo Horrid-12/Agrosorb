@@ -20,10 +20,21 @@ npm run preview  # serve the production build
 Model and transition checks (no browser needed):
 
 ```bash
+npm run check                       # runs all three checks below
 npx tsx scripts/check-engine.ts     # model invariants
 npx tsx scripts/check-scenarios.ts  # challenge objectives still pass
 npx tsx scripts/check-store.ts      # scenario switching, treatment sequence, bypass
 ```
+
+Requires Node.js 18+ (`tsx` is a declared dev dependency). All checks are browser-free.
+
+## Troubleshooting
+
+- **Screenshot capture fails** — install the browser once: `npx playwright install chromium`.
+- **Reset saved state** — the store persists to `localStorage` under `agrosorb-simulation` (version 2). In DevTools → Application → Local Storage delete that key, or run `localStorage.removeItem('agrosorb-simulation')` and reload. Nothing is sent off-device.
+- **2D scene instead of 3D** — expected when WebGL is unavailable or the viewport is ≤820 px; the schematic fallback reads the same store.
+- **Blank 3D viewport** — check the console for WebGL context errors; the error boundary falls back to the 2D schematic.
+- **Checks fail after editing the model** — `npm run check` exercises determinism, storm coupling, layer order, flow effects and all challenge objectives.
 
 ## Screenshots
 
@@ -52,7 +63,7 @@ src/
     dashboard/     # results dashboard (Recharts)
     environment/   # procedural 3D terrain, crops, water, rain, station, scenery
     learn/         # learning center
-    experiments/   # saved-config comparison (implemented, not currently routed)
+    experiments/   # Experiment Lab: challenges, saved runs, comparison
     SceneFallback  # live 2D CSS diorama for small screens / no WebGL
   scenes/          # AgriculturalScene (lazy-loaded 3D experience)
   simulation/
@@ -119,6 +130,7 @@ molecules.
 | `C` | Filter configurator |
 | `I` | Filter inspection |
 | `R` | Results dashboard |
+| `E` | Experiment Lab |
 | `Esc` | Close panel |
 
 ## Accessibility & fallbacks

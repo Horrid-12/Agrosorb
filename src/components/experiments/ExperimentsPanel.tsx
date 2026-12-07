@@ -404,7 +404,7 @@ function CompareTab() {
       <p className="text-[10px] font-bold uppercase tracking-widest text-ag-text-dim">
         Configuration details (simulated)
       </p>
-      <div className="overflow-hidden rounded-xl border border-ag-ui-border">
+      <div className="overflow-x-auto rounded-xl border border-ag-ui-border">
         <table className="w-full text-left text-[9px]">
           <thead>
             <tr className="bg-ag-ui-light text-ag-text-dim">

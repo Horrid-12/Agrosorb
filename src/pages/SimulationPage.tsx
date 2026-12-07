@@ -4,6 +4,7 @@ import {
   FlaskConical,
   GraduationCap,
   BarChart3,
+  Beaker,
   Home,
   Microscope,
   SlidersHorizontal,
@@ -15,6 +16,7 @@ import { SceneFallback } from '@/components/SceneFallback'
 import { SimulationControls } from '@/components/simulation/SimulationControls'
 import { FilterConfigurator } from '@/components/simulation/FilterConfigurator'
 import { ResultsDashboard } from '@/components/dashboard/ResultsDashboard'
+import { ExperimentsPanel } from '@/components/experiments/ExperimentsPanel'
 import { LearningPanel } from '@/components/learn/LearningPanel'
 import { ScenarioPanel } from '@/components/simulation/ScenarioPanel'
 import { FilterInspection } from '@/components/simulation/FilterInspection'
@@ -119,6 +121,7 @@ export function SimulationPage({ onExit }: { onExit: () => void }) {
             <PanelTab active={panel === 'config'} onClick={() => toggle(panel, setPanel, 'config')} icon={<FlaskConical size={15} />} label="Filter" hint="C" />
             <PanelTab active={panel === 'inspection'} onClick={() => toggle(panel, setPanel, 'inspection')} icon={<Microscope size={15} />} label="Inspect" hint="I" />
             <PanelTab active={panel === 'results'} onClick={() => toggle(panel, setPanel, 'results')} icon={<BarChart3 size={15} />} label="Results" hint="R" />
+            <PanelTab active={panel === 'experiments'} onClick={() => toggle(panel, setPanel, 'experiments')} icon={<Beaker size={15} />} label="Lab" hint="E" />
             <PanelTab active={panel === 'learn'} onClick={() => toggle(panel, setPanel, 'learn')} icon={<GraduationCap size={15} />} label="Learn" />
           </div>
         </div>
@@ -145,6 +148,7 @@ export function SimulationPage({ onExit }: { onExit: () => void }) {
             {panel === 'config' && <FilterConfigurator />}
             {panel === 'inspection' && <FilterInspection />}
             {panel === 'results' && <ResultsDashboard />}
+            {panel === 'experiments' && <ExperimentsPanel />}
             {panel === 'learn' && <LearningPanel />}
           </motion.aside>
         )}
